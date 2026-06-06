@@ -32,27 +32,27 @@ BufferAllocator* CreateDmabufHeapBufferAllocator(void);
 
 void FreeDmabufHeapBufferAllocator(BufferAllocator* buffer_allocator);
 
+int DmabufHeapAlloc2(BufferAllocator* buffer_allocator, const char* heap_name, size_t len,
+                    unsigned int heap_flags);
+
+[[deprecated("Use DmabufHeapAlloc2. ION is not supported. Do not provide ION arguments.")]]
 int DmabufHeapAlloc(BufferAllocator* buffer_allocator, const char* heap_name, size_t len,
                     unsigned int heap_flags, size_t legacy_align);
 
 int DmabufSetName(BufferAllocator* buffer_allocator, unsigned int dmabuf_fd, const char* name);
 
-int DmabufHeapAllocSystem(BufferAllocator* buffer_allocator, bool cpu_access, size_t len,
-                          unsigned int heap_flags, size_t legacy_align);
+int DmabufHeapAllocSystem2(BufferAllocator* buffer_allocator, bool cpu_access, size_t len,
+                          unsigned int heap_flags);
 
-int MapDmabufHeapNameToIonHeap(BufferAllocator* buffer_allocator, const char* heap_name,
-                               const char* ion_heap_name, unsigned int ion_heap_flags,
-                               unsigned int legacy_ion_heap_mask, unsigned legacy_ion_heap_flags);
+[[deprecated("This function will always fail! ION is not supported.")]]
+int MapDmabufHeapNameToIonHeap(BufferAllocator*, const char*, const char*, unsigned int,
+                               unsigned int, unsigned);
 
-int DmabufHeapCpuSyncStart(BufferAllocator* buffer_allocator, unsigned int dmabuf_fd,
-                           SyncType sync_type, int (*legacy_ion_cpu_sync)(int, int, void *),
-                           void *legacy_ion_custom_data);
+int DmabufHeapCpuSyncStart2(BufferAllocator* buffer_allocator, unsigned int dmabuf_fd,
+                           SyncType sync_type);
 
-int DmabufHeapCpuSyncEnd(BufferAllocator* buffer_allocator, unsigned int dmabuf_fd,
-                         SyncType sync_type, int (*legacy_ion_cpu_sync)(int, int, void*),
-                         void* legacy_ion_custom_data);
-
-bool CheckIonSupport(void);
+int DmabufHeapCpuSyncEnd2(BufferAllocator* buffer_allocator, unsigned int dmabuf_fd,
+                         SyncType sync_type);
 
 #ifdef __cplusplus
 }
