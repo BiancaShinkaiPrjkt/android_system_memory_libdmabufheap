@@ -60,6 +60,24 @@ void libdmabufheaptest() {
     }
     close(fd);
 
+    fd = DmabufHeapAllocSystem3(bufferAllocator, true /* cpu_access */, len, kDmabufTestName, 0);
+    if (fd < 0) {
+        printf("DmabufHeapAllocSystem3() failed: %d cpu_access: true\n", fd);
+        goto free_allocator;
+    }
+
+    if (!GetDmabufName(fd, name)) {
+        printf("Failed to retrieve dmabuf name\n");
+        goto close_fd;
+    }
+
+    if (strcmp(name, kDmabufTestName)) {
+        printf("DmabufHeapAllocSystem3() did not name the dmabuf %s as expected %s\n", name,
+               kDmabufTestName);
+        goto close_fd;
+    }
+    close(fd);
+
     fd = DmabufHeapAllocSystem2(bufferAllocator, false /* cpu_access */, len, 0);
     if (fd < 0) {
         printf("DmabufHeapAllocSystem2() failed: %d cpu_access: false\n", fd);
@@ -96,6 +114,24 @@ void libdmabufheaptest() {
 
     if (strcmp(name, kDmabufTestName)) {
         printf("DmabufSetName() did not name the dmabuf %s as expected %s\n", name,
+               kDmabufTestName);
+        goto close_fd;
+    }
+    close(fd);
+
+    fd = DmabufHeapAlloc3(bufferAllocator, kDmabufSystemHeapName, len, kDmabufTestName, 0);
+    if (fd < 0) {
+        printf("DmabufHeapAlloc3() failed: %d\n", fd);
+        goto free_allocator;
+    }
+
+    if (!GetDmabufName(fd, name)) {
+        printf("Failed to retrieve dmabuf name\n");
+        goto close_fd;
+    }
+
+    if (strcmp(name, kDmabufTestName)) {
+        printf("DmabufHeapAlloc3() did not name the dmabuf %s as expected %s\n", name,
                kDmabufTestName);
         goto close_fd;
     }

@@ -99,6 +99,22 @@ TEST_F(DmaBufHeapTest, SetName) {
     ASSERT_STREQ(name, kDmabufTestName.c_str());
 
     ASSERT_EQ(close(fd), 0);
+
+    fd = allocator->Alloc(kDmabufSystemHeapName, getpagesize(), kDmabufTestName);
+    ASSERT_GE(fd, 0);
+
+    ASSERT_TRUE(GetDmabufName(fd, name));
+    ASSERT_STREQ(name, kDmabufTestName.c_str());
+
+    ASSERT_EQ(close(fd), 0);
+
+    fd = allocator->AllocSystem(true, getpagesize(), kDmabufTestName);
+    ASSERT_GE(fd, 0);
+
+    ASSERT_TRUE(GetDmabufName(fd, name));
+    ASSERT_STREQ(name, kDmabufTestName.c_str());
+
+    ASSERT_EQ(close(fd), 0);
 }
 
 TEST_F(DmaBufHeapTest, RepeatedAllocate) {
