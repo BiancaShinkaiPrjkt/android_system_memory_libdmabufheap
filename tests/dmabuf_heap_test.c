@@ -26,6 +26,7 @@ void libdmabufheaptest() {
     int fd = -1, ret = 0;
     size_t i = 0;
     unsigned char* ptr = NULL;
+    bool success = false;
 
     BufferAllocator* bufferAllocator = CreateDmabufHeapBufferAllocator();
     if (!bufferAllocator) {
@@ -38,34 +39,34 @@ void libdmabufheaptest() {
      */
     fd = DmabufHeapAllocSystem2(bufferAllocator, true /* cpu_access */, len, 0);
     if (fd < 0) {
-        printf("DmabufHeapAllocSystem() failed: %d cpu_access: true\n", fd);
-        return;
+        printf("DmabufHeapAllocSystem2() failed: %d cpu_access: true\n", fd);
+        goto free_allocator;
     }
     close(fd);
 
     fd = DmabufHeapAllocSystem2(bufferAllocator, false /* cpu_access */, len, 0);
     if (fd < 0) {
-        printf("DmabufHeapAllocSystem() failed: %d cpu_access: false\n", fd);
-        return;
+        printf("DmabufHeapAllocSystem2() failed: %d cpu_access: false\n", fd);
+        goto free_allocator;
     }
     close(fd);
 
     fd = DmabufHeapAlloc2(bufferAllocator, kDmabufSystemHeapName, len, 0);
     if (fd < 0) {
-        printf("Alloc failed: %d\n", fd);
-        return;
+        printf("DmabufHeapAlloc2() failed: %d\n", fd);
+        goto free_allocator;
     }
 
     ptr = mmap(NULL, len, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
     if (ptr == MAP_FAILED) {
         perror("mmap failed\n");
-        return;
+        goto close_fd;
     }
 
     ret = DmabufHeapCpuSyncStart2(bufferAllocator, fd, kSyncReadWrite);
     if (ret) {
-        printf("DmabufHeapCpuSyncStart failed: %d\n", ret);
-        return;
+        printf("DmabufHeapCpuSyncStart2() failed: %d\n", ret);
+        goto unmap;
     }
 
     for (i = 0; i < len; i++) {
@@ -76,21 +77,25 @@ void libdmabufheaptest() {
             printf("%s failed wrote %zu read %d from mapped "
                    "memory\n",
                    __func__, i, ptr[i]);
-            return;
+            break;
         }
     }
 
     ret = DmabufHeapCpuSyncEnd2(bufferAllocator, fd, kSyncReadWrite);
     if (ret) {
-        printf("DmabufHeapCpuSyncEnd failed: %d\n", ret);
-        return;
+        printf("DmabufHeapCpuSyncEnd2() failed: %d\n", ret);
+    } else {
+        success = true;
     }
 
+unmap:
     munmap(ptr, len);
+close_fd:
     close(fd);
-
+free_allocator:
     FreeDmabufHeapBufferAllocator(bufferAllocator);
-    printf("PASSED\n");
+    if (success)
+        printf("PASSED\n");
 }
 
 int main(int, char*[]) {
