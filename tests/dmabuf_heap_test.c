@@ -17,9 +17,12 @@
 #include <BufferAllocator/BufferAllocatorWrapper.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <sys/mman.h>
 #include <sys/types.h>
 #include <unistd.h>
+
+#include "dmabuf_heap_test.h"
 
 void libdmabufheaptest() {
     const size_t len = 1024 * 1024;
@@ -27,6 +30,8 @@ void libdmabufheaptest() {
     size_t i = 0;
     unsigned char* ptr = NULL;
     bool success = false;
+    char name[DMA_BUF_NAME_LEN];
+    const char* kDmabufTestName = "test-dmabuf";
 
     BufferAllocator* bufferAllocator = CreateDmabufHeapBufferAllocator();
     if (!bufferAllocator) {
@@ -42,6 +47,17 @@ void libdmabufheaptest() {
         printf("DmabufHeapAllocSystem2() failed: %d cpu_access: true\n", fd);
         goto free_allocator;
     }
+
+    if (!GetDmabufName(fd, name)) {
+        printf("Failed to retrieve dmabuf name\n");
+        goto close_fd;
+    }
+
+    if (strcmp(name, kDmabufSystemHeapName)) {
+        printf("DmabufHeapAllocSystem2() did not name the dmabuf %s as expected %s\n", name,
+               kDmabufSystemHeapName);
+        goto close_fd;
+    }
     close(fd);
 
     fd = DmabufHeapAllocSystem2(bufferAllocator, false /* cpu_access */, len, 0);
@@ -55,6 +71,33 @@ void libdmabufheaptest() {
     if (fd < 0) {
         printf("DmabufHeapAlloc2() failed: %d\n", fd);
         goto free_allocator;
+    }
+
+    if (!GetDmabufName(fd, name)) {
+        printf("Failed to retrieve dmabuf name\n");
+        goto close_fd;
+    }
+
+    if (strcmp(name, kDmabufSystemHeapName)) {
+        printf("DmabufHeapAlloc2() did not name the dmabuf %s as expected %s\n", name,
+               kDmabufSystemHeapName);
+        goto close_fd;
+    }
+
+    if (DmabufSetName(bufferAllocator, fd, kDmabufTestName) < 0) {
+        printf("DmabufSetName() failed\n");
+        goto close_fd;
+    }
+
+    if (!GetDmabufName(fd, name)) {
+        printf("Failed to retrieve dmabuf name\n");
+        goto close_fd;
+    }
+
+    if (strcmp(name, kDmabufTestName)) {
+        printf("DmabufSetName() did not name the dmabuf %s as expected %s\n", name,
+               kDmabufTestName);
+        goto close_fd;
     }
 
     ptr = mmap(NULL, len, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
