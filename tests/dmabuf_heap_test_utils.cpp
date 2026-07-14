@@ -22,11 +22,10 @@
 #define LOG_TAG "DmabufHeapTestUtils"
 #include <android-base/file.h>
 #include <android-base/logging.h>
-#include <android-base/stringprintf.h>
 #include <android-base/strings.h>
 
 bool GetDmabufName(int fd, char* name) {
-    std::string path = android::base::StringPrintf("/proc/self/fdinfo/%d", fd);
+    std::string path = android::base::StrCat("/proc/self/fdinfo/", std::to_string(fd));
     std::ifstream fdinfo_file(path);
 
     if (!fdinfo_file) {
